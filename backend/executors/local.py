@@ -32,11 +32,7 @@ class LocalExecutor(Executor):
             raise RuntimeError("worker failed:\n" + "\n".join(tail[-15:]))
         return json.loads(rp.read_text())
 
-from .drive import DriveExecutor
-from .manual import ManualExecutor
-from .staged import BatchExecutor, StagedExecutor
-REGISTRY = {"local": LocalExecutor, "colab_drive": DriveExecutor, "colab_manual": ManualExecutor,
-            "colab_batch": BatchExecutor, "colab_staged": StagedExecutor}
+REGISTRY = {"local": LocalExecutor}
 
 def get_executor(name: str):
     if name not in REGISTRY:

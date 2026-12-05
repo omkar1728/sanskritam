@@ -3,8 +3,8 @@
 Generate slow, clear Sanskrit chant audio and learn from it with word- and syllable-level highlighting, word meanings and a verse summary. MVP.
 
 - Backend: FastAPI + Postgres + S3-compatible blob storage. Frontend: React (Vite, TypeScript, dark theme).
-- TTS: Vāgdhenu / IndicF5 DiT + BigVGAN, CPU locally or GPU on Colab. Alignment: torchaudio MMS_FA.
-- Design and decisions: `plan.md`. Contributor notes: `CLAUDE.md`. Colab: `COLAB.md`. Blob storage: `STORAGE.md`.
+- TTS: Vāgdhenu / IndicF5 DiT + BigVGAN, CPU locally, or GPU through the batch pipeline (`pipeline/`). Alignment: torchaudio MMS_FA.
+- Design and decisions: `plan.md`. Project status and contributor notes: `CLAUDE.md`. Batch renderer: `pipeline/SPEC.md`. Blob storage: `STORAGE.md`. Legacy Colab flow: `archive/`.
 
 ## Not in git (fetch separately)
 `EdgeSanskrit-TTS/` (about 4.4 GB: upstream code, BigVGAN and the model weights) is gitignored. Place it at the repo root with `vagdhenu/models/{voice_steer_ema_2026-06-17.pt, voice_armA_ema_2026-06-11.pt, voc_bigvgan_EMA_2026-06-11.pth, vocab.txt}`, `vagdhenu/src/` and `BigVGAN/`. Without it the app starts but cannot render.
@@ -30,10 +30,10 @@ Verses: add them in the Library, or put a list in `backend/seed/verses.json` (fo
 `uv run python -m pytest backend/tests -q` (needs `docker compose up -d`; one test loads the alignment model, about 1.2 GB RAM). Frontend: `npm run build && npm run lint && npm test`.
 
 ## Status and caveats
-Rendering takes minutes on CPU. Audio quality, highlight accuracy and slow-playback quality have not been judged by ear. The Colab executors are tested with fakes only. SSH executor and the Claude-drafted meanings pipeline are not built.
+Rendering takes minutes on CPU. Audio quality, highlight accuracy and slow-playback quality have not been judged by ear. Rendering at scale uses `pipeline/` (Kaggle/EC2). The SSH executor and the Claude-drafted meanings pipeline are not built.
 
-## Epic audio batches and the Android app
-- Generate (epic mode): create a batch, download `batch.zip`, run `notebooks/colab_batch.ipynb`, then drop the resulting `results.zip` into the "Align results zip" box (`PUT /api/alignment/upload`; the batch is detected from the zip, alignment runs automatically, one chant at a time).
-- Re-align finished chants that have no alignment: `uv run python -m backend.app.realign [job ids]`.
+## Ramayana data, epic audio and the Android app
+- Source texts are built by `data_pipeline/ramayana/` into `sources/ramayan/unified/` and loaded into Postgres with `uv run python -m backend.app.epics_import`. Full detail and rebuild commands: `data_pipeline/ramayana/README.md`.
+- Audio for the whole Ramayana is rendered by `pipeline/` (see `pipeline/SPEC.md`); the audio-text rule is `backend/engine/epic_text.py`.
 - Epic reader: verses with chants embed the Learn player inline.
 - Android offline app: see `Android/README.md` (`Android/staticdata/` is gitignored; that file explains how to regenerate it). Open follow-ups: `todo.md`.

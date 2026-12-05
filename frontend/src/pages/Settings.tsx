@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
-import { api, FALLBACK_EXECUTORS } from '../api'
+import { api, FALLBACK_EXECUTORS, packSource } from '../api'
+import PackSettings from './PackSettings'
 import type { ExecutorInfo } from '../types'
 
 export default function Settings() {
+  return packSource ? <PackSettings source={packSource} /> : <BackendSettings />
+}
+
+function BackendSettings() {
   const [executor, setExecutor] = useState('local')
   const [device, setDevice] = useState('cpu')
   const [steps, setSteps] = useState(16)
@@ -59,7 +64,7 @@ export default function Settings() {
             </label>
           </>
         )}
-        <p className="muted">Setup steps are in COLAB.md.</p>
+        <p className="muted">Remote rendering is run via the batch pipeline, see pipeline/SPEC.md.</p>
         <label>Device
           <select value={device} onChange={e => setDevice(e.target.value)}>
             <option>cpu</option><option>cuda</option>

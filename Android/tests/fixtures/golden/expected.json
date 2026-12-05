@@ -1,0 +1,221 @@
+{
+ "keys": {
+  "epics": {
+   "book": "common",
+   "codec": "gz",
+   "json": [
+    {
+     "id": "ramayana",
+     "kanda_count": 1,
+     "name": "FIXTURE epic",
+     "verse_count": 2
+    }
+   ],
+   "sha256": "6d801c9fadad88f4aa2804a725872c18dbdacd8c4ab57998fc2a3d09700bf829",
+   "size": 73
+  },
+  "epics/ramayana/kandas": {
+   "book": "common",
+   "codec": "gz",
+   "json": [
+    {
+     "name_en": "FIXTURE kanda",
+     "name_sa": null,
+     "number": 1,
+     "sarga_count": 1,
+     "verse_count": 2
+    }
+   ],
+   "sha256": "294a42cb23af9bbe96b66a8dcc5c2af0166319e6b40c501cace870318c0c1475",
+   "size": 87
+  },
+  "epics/ramayana/kandas/1/sargas": {
+   "book": "ramayana-k1",
+   "codec": "gz",
+   "json": [
+    {
+     "sarga": 1,
+     "title_en": "FIXTURE sarga",
+     "title_hi": null,
+     "verse_count": 2
+    }
+   ],
+   "sha256": "4bf720452b345013280a31f28deaf201074e19821b7d5a60dd1cd4e868656c53",
+   "size": 72
+  },
+  "epics/ramayana/kandas/1/sargas/1": {
+   "book": "ramayana-k1",
+   "codec": "gz",
+   "json": {
+    "kanda": {
+     "name_en": "FIXTURE kanda",
+     "name_sa": null,
+     "number": 1
+    },
+    "layer": "critical",
+    "meta": {
+     "title_en": "FIXTURE sarga é ā ṣ"
+    },
+    "next": null,
+    "prev": null,
+    "sarga": 1,
+    "verses": [
+     {
+      "id": "fixture-001-001",
+      "text": {
+       "critical_smith": {
+        "lines": [
+         "FIXTURE line 1"
+        ]
+       }
+      }
+     },
+     {
+      "id": "fixture-001-002",
+      "text": {
+       "critical_smith": {
+        "lines": [
+         "FIXTURE line 2"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "sha256": "4eabebec693fb8789a01450c64c5ed0594231b6819914a9eb3aa68e210e42701",
+   "size": 333
+  },
+  "epics/ramayana/kandas/1/sargas/1/chants": {
+   "book": "ramayana-k1",
+   "codec": "gz",
+   "json": {
+    "ramayana-fixture-001-001": [
+     {
+      "duration": 1.5,
+      "job_id": 1,
+      "meter_id": "fixture-meter",
+      "steps": 1,
+      "voice_id": "fixture-voice"
+     }
+    ]
+   },
+   "sha256": "c0ad60e6b0de9842618c6328d784d9228155bfb2113c5c7b6e73f5f09ddc80af",
+   "size": 122
+  },
+  "jobs/1": {
+   "book": "ramayana-k1",
+   "codec": "gz",
+   "json": {
+    "asset": {
+     "aligned": true,
+     "duration": 1.5
+    },
+    "device": "cpu",
+    "error": null,
+    "executor": "fixture",
+    "id": 1,
+    "log": null,
+    "meter_id": "fixture-meter",
+    "progress": 1.0,
+    "status": "done",
+    "steps": 1,
+    "verse_id": "ramayana-fixture-001-001",
+    "voice_id": "fixture-voice"
+   },
+   "sha256": "f2d330ce47c4585ac97b5438fade1fa9d61abf0d783abd049499325a8ce16923",
+   "size": 241
+  },
+  "jobs/1/alignment": {
+   "book": "ramayana-k1",
+   "codec": "gz",
+   "json": {
+    "audio_duration": 1.5,
+    "lines": [
+     {
+      "words": [
+       {
+        "end": 1.0,
+        "slp1": "FIXTURE",
+        "start": 0.4,
+        "syllables": [],
+        "text": "FIXTURE"
+       }
+      ]
+     }
+    ]
+   },
+   "sha256": "88b7cecc42027ff97653a96941ca75af2a3f879443577d0675357b923ec258b8",
+   "size": 117
+  },
+  "jobs/1/audio.mp3": {
+   "book": "ramayana-k1",
+   "codec": "raw",
+   "sha256": "37b764a4d19483089a142217a580991fde55c4700773809826152289c2d97a66",
+   "size": 700
+  },
+  "jobs/2/audio.mp3": {
+   "book": "ramayana-k1",
+   "codec": "raw",
+   "sha256": "37b764a4d19483089a142217a580991fde55c4700773809826152289c2d97a66",
+   "size": 700
+  },
+  "jobs/3/audio.mp3": {
+   "book": "ramayana-k1",
+   "codec": "raw",
+   "sha256": "1cd68f8dc98308d59bba1d17900e5839a2838e12800c7290186877c8a06629a0",
+   "size": 900
+  },
+  "meters": {
+   "book": "common",
+   "codec": "gz",
+   "json": [
+    {
+     "id": "fixture-meter",
+     "is_prose": false,
+     "name": "FIXTURE meter",
+     "sec_per_syll": 0.5,
+     "syllable_count": null
+    }
+   ],
+   "sha256": "fdb40d44686d70dcb83881e07c969fbcc03d4a95d232fb185fc2657b14a371cf",
+   "size": 105
+  },
+  "verses/ramayana-fixture-001-001": {
+   "book": "ramayana-k1",
+   "codec": "gz",
+   "json": {
+    "id": "ramayana-fixture-001-001",
+    "meanings": {
+     "summary": null,
+     "words": []
+    },
+    "meter_hint": null,
+    "notes": null,
+    "source": {
+     "reference": "FIXTURE",
+     "work": "FIXTURE"
+    },
+    "text": [
+     "FIXTURE line 1"
+    ],
+    "title": "FIXTURE verse"
+   },
+   "sha256": "6d6b4219f1250915f4fe541c82b742697d36e80fd9cc1702e89c74a61548457a",
+   "size": 203
+  },
+  "voices": {
+   "book": "common",
+   "codec": "gz",
+   "json": [
+    {
+     "id": "fixture-voice",
+     "name": "FIXTURE voice",
+     "notice": null
+    }
+   ],
+   "sha256": "88bc70dd35e5bc3d0566db5eed68ab77390d0ef5aed263bc63ed172ae9abb920",
+   "size": 61
+  }
+ },
+ "note": "FIXTURE; size and sha256 describe DECODED bytes"
+}

@@ -23,7 +23,7 @@ GOOD_STATUSES = ("ok", "align_failed")
 
 ENTRY_DEFAULTS: dict[str, Any] = {
     "verse_id": None, "work": None, "book": None, "chapter": None, "seq": None,
-    "status": "ok", "error": None, "text_variant": None, "text_fallback": 0,
+    "status": "ok", "error": None, "text_variant": None, "text_fallback": 0, "text_ocr": 0,
     "duration_s": None, "syllables": None, "text_sha256": None, "params_hash": None,
     "steps": None, "seed": None, "voice": None, "meter": None, "mp3_kbps": None,
     "run_id": None,

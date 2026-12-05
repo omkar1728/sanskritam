@@ -1,0 +1,42 @@
+{
+ "format": "sloka-offline-pack",
+ "format_version": 1,
+ "min_reader_version": 1,
+ "library_id": "fixture-golden",
+ "generation": 1,
+ "lead_ms": 400,
+ "notices": [
+  "FIXTURE library: placeholder data for tests only. UTF-8 check: é ā ṣ"
+ ],
+ "packs": [
+  {
+   "name": "pack-0001-5a0ddb14.slpk",
+   "bytes": 1093,
+   "sha256": "5a0ddb14788b1c110c56a84e74a3eb620fef01e4cc1ac93d87aed5226ef70165"
+  },
+  {
+   "name": "pack-0002-4e0e3c7d.slpk",
+   "bytes": 823,
+   "sha256": "4e0e3c7d092e7067b062f8eda3eac4264ee705c4b517983191786134e03d95b0"
+  },
+  {
+   "name": "pack-0003-e1230312.slpk",
+   "bytes": 908,
+   "sha256": "e1230312bcacbf2c24d633fc34d83bfb4878f0f17d74fa931147dc491ced3a7a"
+  }
+ ],
+ "indexes": [
+  {
+   "name": "index-1-common.json.gz",
+   "bytes": 393,
+   "sha256": "2d0e389a4d4e05df4a6b0eb5a99eeef86c74e60e32bc12563927b1d9687848b8",
+   "book": "common"
+  },
+  {
+   "name": "index-1-ramayana-k1.json.gz",
+   "bytes": 682,
+   "sha256": "5226b2ceb876fd3bfdd8ab09586e449423cb6bbf892ba6433aecfb6f891523c7",
+   "book": "ramayana-k1"
+  }
+ ]
+}

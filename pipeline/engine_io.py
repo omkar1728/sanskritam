@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FAKE_WAV = ROOT / "POC" / "outputs" / "gita_2_47_default.wav"
+FAKE_WAV = ROOT / "backend" / "tests" / "fixtures" / "gita_2_47_default.wav"
 LEAD_MS = 400
 TAIL_S = 0.3
 

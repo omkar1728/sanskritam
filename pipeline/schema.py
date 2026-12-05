@@ -13,7 +13,7 @@ VERSE_ID_RE = re.compile(r"[a-z0-9_-]+")
 DANDAS = "।॥|"
 
 KNOWN_KEYS = {"schema", "verse_id", "padas", "work", "book", "chapter", "seq",
-              "text_variant", "text_fallback", "meter", "render"}
+              "text_variant", "text_fallback", "text_ocr", "meter", "render"}
 HASH_KEYS = ("steps", "seed", "voice", "vocoder", "speed", "cfg", "gap", "gap_halant", "meter")
 PARAM_KEYS = ("steps", "seed", "voice", "vocoder", "speed", "cfg", "gap", "gap_halant", "mp3_kbps", "meter")
 
@@ -29,6 +29,7 @@ class JobRecord:
     seq: int | None = None
     text_variant: str | None = None
     text_fallback: bool = False
+    text_ocr: bool = False
     meter: str | None = None
     render: dict = field(default_factory=dict)
     extra: dict = field(default_factory=dict)
@@ -39,7 +40,7 @@ class JobRecord:
     def to_dict(self) -> dict:
         d = {"schema": self.schema, "verse_id": self.verse_id, "work": self.work, "book": self.book,
              "chapter": self.chapter, "seq": self.seq, "text_variant": self.text_variant,
-             "text_fallback": self.text_fallback, "padas": list(self.padas), "meter": self.meter,
+             "text_fallback": self.text_fallback, "text_ocr": self.text_ocr, "padas": list(self.padas), "meter": self.meter,
              "render": dict(self.render)}
         d.update(self.extra)
         return d
@@ -90,7 +91,7 @@ def parse_record(d: dict) -> JobRecord:
     return JobRecord(
         schema=1, verse_id=vid, padas=out, work=d.get("work"), book=d.get("book"),
         chapter=_opt_int(d, "chapter"), seq=_opt_int(d, "seq"),
-        text_variant=d.get("text_variant"), text_fallback=bool(d.get("text_fallback", False)),
+        text_variant=d.get("text_variant"), text_fallback=bool(d.get("text_fallback", False)), text_ocr=bool(d.get("text_ocr", False)),
         meter=d.get("meter"), render=dict(render),
         extra={k: v for k, v in d.items() if k not in KNOWN_KEYS})
 

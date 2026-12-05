@@ -6,7 +6,8 @@ Key scheme (mahabharata): kanda = parvan 1..18; sarga = CE adhyaya N, or 1000+N 
 sarga 0 = unplaced supplement passages of that parvan (rows of kind 'supplement', id 'supp-<NN>-<passage_id>').
 Harivamsha: kanda 1..3 = parvan_1..3 (sarga = adhyaya); kanda 0 = 'front' (invocation, adhyaya_000);
 kanda 98 = 'unplaced' (source units with no id/adhyaya, sarga 0); kanda 99 = 'appendix_1'
-(sarga = appendix adhyaya number, 0 for adhyaya_none). Original verse fields are kept; 'kanda', 'sarga',
+(sarga = appendix adhyaya number, 0 for adhyaya_none). An optional adhyaya _adhyaya.json adds chapter-level
+'meanings' to the sarga data. Original verse fields are kept; 'kanda', 'sarga',
 'seq_in_sarga', 'layer', 'adhyaya_display' are added."""
 import argparse, json, re
 from pathlib import Path
@@ -187,9 +188,18 @@ def _iter_hv(src: Path, epic, num, folder, name_en, name_sa, seen, cnt):
         used.add(sn)
         units = sorted(sd.glob("unit_*.json"))
         cnt["sarga_files"] += 1
-        yield ("sarga", sn, {"sarga": sn, "layer": layer, "adhyaya_display": sn, "source_dir": f"{folder}/{sd.name}",
-                             "title_sa": None, "title_en": None, "unit_count": len(units),
-                             "review_status": "unreviewed"})
+        sdata = {"sarga": sn, "layer": layer, "adhyaya_display": sn, "source_dir": f"{folder}/{sd.name}",
+                 "title_sa": None, "title_en": None, "unit_count": len(units), "review_status": "unreviewed"}
+        ap = sd / "_adhyaya.json"   # optional: chapter-level meanings
+        if ap.exists():
+            a = _load(ap)
+            if not isinstance(a, dict): raise SystemExit(f"malformed file {ap}: not an object")
+            _need(a, ap, "adhyaya", "meanings")
+            if _int(a["adhyaya"], ap, "adhyaya") != sn:
+                raise SystemExit(f"malformed file {ap}: adhyaya != directory number {sn}")
+            if not isinstance(a["meanings"], dict): raise SystemExit(f"malformed file {ap}: 'meanings' is not an object")
+            sdata["meanings"] = a["meanings"]
+        yield ("sarga", sn, sdata)
         for vp in units:
             d = _load(vp); cnt["verse_files"] += 1
             _need(d, vp, "id", "seq_in_dir")

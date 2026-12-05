@@ -1,0 +1,7 @@
+.pack-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
+.pack-facts { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; }
+.pack-facts dt { color: var(--muted); }
+.pack-facts dd { margin: 0; overflow-wrap: anywhere; }
+.pack-list { padding-left: 1.2rem; overflow-wrap: anywhere; }
+.pack-problem h2 { font-size: 1.15rem; }
+.pack-progress { width: 100%; }

@@ -26,7 +26,7 @@ CREATE TABLE files(file_id INTEGER PRIMARY KEY, kind TEXT, path TEXT, bytes INTE
 CREATE TABLE verses(
   verse_id TEXT PRIMARY KEY, work TEXT, book TEXT, chapter INTEGER, seq INTEGER,
   status TEXT, error TEXT,
-  text_variant TEXT, text_fallback INTEGER,
+  text_variant TEXT, text_fallback INTEGER, text_ocr INTEGER,
   duration_s REAL,
   audio_file INTEGER, audio_off INTEGER, audio_len INTEGER,
   align_file INTEGER, align_off INTEGER, align_len INTEGER,
@@ -138,6 +138,7 @@ def build_catalog(store: Store, db_path: Path) -> dict:
             "verse_id": w["verse_id"], "work": w.get("work"), "book": w.get("book"),
             "chapter": w.get("chapter"), "seq": w.get("seq"), "status": status, "error": w.get("error"),
             "text_variant": w.get("text_variant"), "text_fallback": int(bool(w.get("text_fallback"))),
+            "text_ocr": int(bool(w.get("text_ocr"))),
             "duration_s": w.get("duration_s"), "syllables": w.get("syllables"),
             "text_sha256": w.get("text_sha256"), "params_hash": w.get("params_hash"),
             "steps": w.get("steps"), "seed": w.get("seed"), "voice": w.get("voice"),

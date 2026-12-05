@@ -27,7 +27,7 @@ SCRATCH = os.path.join(TEMP, "pipeline_scratch")
 # Arguments passed to `python -m pipeline run`. Examples: "--limit 100 --steps 11 --workers 3",
 # "--book baala --chapters 1-10 --steps 11", "" (all verses, pipeline defaults).
 # None = use run_args from config.json in the code dataset.
-RUN_ARGS = "--limit 100 --steps 11 --workers 3"
+RUN_ARGS = "--book baala --steps 11 --workers 2 --align-device cuda"
 MAX_HOURS = None        # None = use config.json (default 11)
 # ---------------------------------------------------------------------------------------------------------
 SECRETS = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")

@@ -40,3 +40,4 @@
 .ep-audio ul { margin: .3rem 0; padding-left: 0; list-style: none; }
 .ep-audio audio { width: 100%; max-width: 480px; display: block; }
 .ep-audio a { display: inline-block; padding: .35rem 0; }
+.ep-play { display: block; margin: .3rem 0 .6rem; }

@@ -2,7 +2,7 @@
 
 Two modes:
 - pg_table: `epic_verses` (columns id, epic, kanda int, sarga, seq, kind, data jsonb = the verse JSON) with
-  pg_variant (default critical_smith); same fallback rule as epic_json (D8/D23).
+  the tier rule of backend.engine.epic_text (same as epic_json; pg_variant is accepted but ignored).
 - pg_query: path to a .sql file whose rows have JobRecord columns (verse_id, padas as text[] or json, ...).
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from ..schema import parse_record
-from .epic_json import pick_variant
+from .epic_json import pick_text, render_input
 
 CHUNK = 5000
 KANDA_KEYS = {1: "baala", 2: "ayodhya", 3: "aranya", 4: "kishkindha", 5: "sundara", 6: "yuddha", 7: "uttara"}
@@ -36,7 +36,7 @@ def iter_records(dsn: str, table: str | None = None, variant: str | None = None,
         if table:
             if table != "epic_verses":
                 raise ValueError("only --pg-table epic_verses is supported; use --pg-query for other tables")
-            sql = "SELECT id, kanda, sarga, seq, data->'text' AS text FROM epic_verses WHERE epic = %s ORDER BY kanda, sarga, seq"
+            sql = "SELECT id, kanda, sarga, seq, data->'text' AS text, data->'flags' AS flags FROM epic_verses WHERE epic = %s ORDER BY kanda, sarga, seq"
             params = (epic,)
         else:
             sql = Path(query).read_text(encoding="utf-8")
@@ -53,14 +53,19 @@ def iter_records(dsn: str, table: str | None = None, variant: str | None = None,
                     r = dict(zip(cols, row))
                     try:
                         if table:
-                            v, lines, fb = pick_variant(r["text"] or {}, variant or "critical_smith")
-                            if v is None:
+                            v, lines, fb, ocr, reason = pick_text(r["text"] or {}, r.get("flags"))
+                            padas = meter = None
+                            if v is not None:
+                                padas, meter, reason = render_input(lines)
+                            if reason:
                                 if on_invalid:
-                                    on_invalid("postgres", r["id"], "no_text")
+                                    on_invalid("postgres", r["id"], reason)
                                 continue
                             d = {"verse_id": r["id"], "work": epic, "book": KANDA_KEYS.get(r["kanda"], str(r["kanda"])),
                                  "chapter": r["sarga"], "seq": r["seq"], "text_variant": v,
-                                 "text_fallback": fb, "padas": list(lines)}
+                                 "text_fallback": fb, "text_ocr": ocr, "padas": padas}
+                            if meter:
+                                d["meter"] = meter
                         else:
                             d = {k: (json.loads(x) if k in ("padas", "render") and isinstance(x, str) else x)
                                  for k, x in r.items()}

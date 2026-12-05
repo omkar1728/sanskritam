@@ -1,59 +1,37 @@
+import { createPackSource, type PackSource } from './data/pack'
+import { SlokaData } from './data/plugin'
+import type { AudioHandle, DataSource } from './data/source'
+import { bundledAudioUrl, bundledSource, staticPath, webAudioUrl, webRequest, webSource } from './data/web'
 import type {
-  BatchCreated, BatchDetail, BatchId, BatchPreview, BatchRequest, BatchSummary, BatchUploadResult, BatchImportResult, AlignUploadResult,
-  Alignment, CreateJob, EpicSummary, KandaSummary, SargaSummary, SargaDetail, ExecutorHealth, ExecutorInfo, Job, MeaningsUpdate, Meter, MeterSuggestion, NewVerse, Settings, SettingsUpdate, Verse, Voice,
+  Alignment, ChantMap, CreateJob, EpicSummary, KandaSummary, SargaSummary, SargaDetail, ExecutorHealth, ExecutorInfo, Job, MeaningsUpdate, Meter, MeterSuggestion, NewVerse, Settings, SettingsUpdate, Verse, Voice,
 } from './types'
 
-export const STANDALONE = import.meta.env.VITE_STANDALONE === '1'
+/** 'web' talks to the backend. The offline app reads the pack folder (VITE_STANDALONE=1) or, in the legacy
+ *  build, static files bundled in the APK (VITE_STANDALONE=bundled). */
+export const DATA_MODE: 'web' | 'pack' | 'bundled' = import.meta.env.VITE_STANDALONE === '1' ? 'pack'
+  : import.meta.env.VITE_STANDALONE === 'bundled' ? 'bundled' : 'web'
+export const STANDALONE = DATA_MODE !== 'web'
 const OFFLINE_MSG = 'Not available in the offline app: needs the desktop backend'
 
-/** Offline app: map '/api/X' to the bundled static file '/data/X.json'. */
-export function staticPath(path: string): string {
-  return '/data/' + path.replace(/^\/api\//, '').split('?')[0] + '.json'
-}
+/** The pack library (status, folder choice, reload, verify); null unless DATA_MODE is 'pack'. */
+export const packSource: PackSource | null = DATA_MODE === 'pack' ? createPackSource(SlokaData) : null
+export const dataSource: DataSource = packSource ?? (DATA_MODE === 'bundled' ? bundledSource : webSource)
+
+export { staticPath }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  if (STANDALONE) {
-    if (init?.method && init.method !== 'GET') throw new Error(OFFLINE_MSG)
-    const r = await fetch(staticPath(path))
-    if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
-    return r.json() as Promise<T>
-  }
-  const headers: Record<string, string> = init?.body ? { 'Content-Type': 'application/json' } : {}
-  const r = await fetch(path, { ...init, headers })
-  if (!r.ok) {
-    let msg = `${r.status} ${r.statusText}`
-    try {
-      const d = (await r.json()).detail
-      if (d) msg = typeof d === 'string' ? d : JSON.stringify(d)
-    } catch { /* non-JSON body */ }
-    throw new Error(msg)
-  }
-  return r.json() as Promise<T>
+  if (!STANDALONE) return webRequest<T>(path, init)
+  if (init?.method && init.method !== 'GET') throw new Error(OFFLINE_MSG)
+  return dataSource.getJson<T>(path)
 }
 const post = <T>(p: string, b?: unknown) => req<T>(p, { method: 'POST', body: JSON.stringify(b ?? {}) })
 
 export const FALLBACK_EXECUTORS: ExecutorInfo[] = [
   { name: 'local', label: 'Local', description: 'Render on this machine.' },
-  { name: 'colab_drive', label: 'Colab (Drive)', description: 'Colab notebook polls a mounted Google Drive folder.' },
-  { name: 'colab_manual', label: 'Colab (manual)', description: 'Download a bundle, run it in Colab, upload the result zip.' },
 ]
 
 export const api = {
   executors: () => req<ExecutorInfo[]>('/api/executors').catch(() => FALLBACK_EXECUTORS),
-  uploadResult: async (jobId: number, file: File): Promise<void> => {
-    if (STANDALONE) throw new Error(OFFLINE_MSG)
-    const r = await fetch(`/api/jobs/${jobId}/result`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/zip' }, body: file,
-    })
-    if (!r.ok) {
-      let msg = `${r.status} ${r.statusText}`
-      try {
-        const d = (await r.json()).detail
-        if (d) msg = typeof d === 'string' ? d : JSON.stringify(d)
-      } catch { /* non-JSON body */ }
-      throw new Error(msg)
-    }
-  },
   meters: () => req<Meter[]>('/api/meters'),
   voices: () => req<Voice[]>('/api/voices'),
   verses: () => req<Verse[]>('/api/verses'),
@@ -76,47 +54,17 @@ export const api = {
   epicSarga: (e: string, k: number, s: number) => req<SargaDetail>(`/api/epics/${e}/kandas/${k}/sargas/${s}`),
   ramayanaSargas: (k: number) => req<SargaSummary[]>(`/api/epics/ramayana/kandas/${k}/sargas`),
   ramayanaSarga: (k: number, s: number) => req<SargaDetail>(`/api/epics/ramayana/kandas/${k}/sargas/${s}`),
-  batchPreview: (b: BatchRequest) => post<BatchPreview>('/api/epic-batches/preview', b),
-  createBatch: (b: BatchRequest & { confirm: true; confirm_all?: boolean }) => post<BatchCreated>('/api/epic-batches', b),
-  batches: () => req<BatchSummary[]>('/api/epic-batches'),
-  batch: (id: BatchId) => req<BatchDetail>(`/api/epic-batches/${id}`),
-  importBatchDrive: (id: BatchId) => post<BatchImportResult>(`/api/epic-batches/${id}/import-drive`),
-  uploadBatchResult: (id: BatchId, file: File, onProgress?: (frac: number) => void) =>
-    new Promise<BatchUploadResult>((resolve, reject) => {
-      if (STANDALONE) { reject(new Error(OFFLINE_MSG)); return }
-      const x = new XMLHttpRequest()
-      x.open('PUT', `/api/epic-batches/${id}/result`)
-      x.setRequestHeader('Content-Type', 'application/zip')
-      x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total) }
-      x.onerror = () => reject(new Error('Network error during upload'))
-      x.onload = () => {
-        let body: unknown = null
-        try { body = JSON.parse(x.responseText) } catch { /* non-JSON */ }
-        if (x.status >= 200 && x.status < 300) { resolve(body as BatchUploadResult); return }
-        const d = (body as { detail?: unknown } | null)?.detail
-        reject(new Error(d ? (typeof d === 'string' ? d : JSON.stringify(d)) : `${x.status} ${x.statusText}`))
-      }
-      x.send(file)
-    }),
-  uploadAlignZip: (file: File, onProgress?: (frac: number) => void) =>
-    new Promise<AlignUploadResult>((resolve, reject) => {
-      if (STANDALONE) { reject(new Error(OFFLINE_MSG)); return }
-      const x = new XMLHttpRequest()
-      x.open('PUT', '/api/alignment/upload')
-      x.setRequestHeader('Content-Type', 'application/zip')
-      x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total) }
-      x.onerror = () => reject(new Error('Network error during upload'))
-      x.onload = () => {
-        let body: unknown = null
-        try { body = JSON.parse(x.responseText) } catch { /* non-JSON */ }
-        if (x.status >= 200 && x.status < 300) { resolve(body as AlignUploadResult); return }
-        const d = (body as { detail?: unknown } | null)?.detail
-        reject(new Error(d ? (typeof d === 'string' ? d : JSON.stringify(d)) : `${x.status} ${x.statusText}`))
-      }
-      x.send(file)
-    }),
   alignment: (id: number) => req<Alignment>(`/api/jobs/${id}/alignment`),
+  /** Audio of the verses of one sarga, keyed by library verse id `{e}-{epic verse id}`. Look ids up in it: outside
+   *  pack mode the map is derived from verses() and also holds other sargas' verses. */
+  chants: async (e: string, k: number, s: number): Promise<ChantMap> => {
+    if (DATA_MODE === 'pack') return req<ChantMap>(`/api/epics/${e}/kandas/${k}/sargas/${s}/chants`)
+    const verses = await api.verses()
+    return Object.fromEntries(verses.filter(v => v.audio?.length).map(v => [v.id, v.audio]))
+  },
 }
-export const audioUrl = (jobId: number) => STANDALONE ? `/data/jobs/${jobId}/audio.mp3` : `/api/jobs/${jobId}/audio.mp3`
-export const bundleUrl = (jobId: number) => `/api/jobs/${jobId}/bundle`
-export const batchInputUrl = (id: BatchId) => `/api/epic-batches/${id}/input.zip`
+/** Audio URL of a job plus its release(); works in every mode. React: use useAudioSrc (data/useAudioSrc). */
+export const resolveAudio = (jobId: number): Promise<AudioHandle> => dataSource.audio(jobId)
+
+/** @deprecated No synchronous URL exists in pack mode (this returns a path that will not play there). */
+export const audioUrl = (jobId: number) => STANDALONE ? bundledAudioUrl(jobId) : webAudioUrl(jobId)

@@ -1,4 +1,10 @@
-export interface AudioRef { job_id: number; meter_id: string; voice_id: string; steps: number; duration: number }
+export interface AudioRef {
+  job_id: number; meter_id: string; voice_id: string; steps: number; duration: number
+  /** Offline data: older audio, possibly stale. */
+  legacy?: boolean
+}
+/** Library verse id -> audio, newest or preferred first (the UI plays element 0). */
+export type ChantMap = Record<string, AudioRef[]>
 export interface VerseSource { work: string; reference: string; url?: string | null; edition?: string | null }
 export interface Verse {
   id: string
@@ -161,26 +167,3 @@ export interface SargaDetail {
   next: { sarga: number; adhyaya_display?: number | null } | null
 }
 
-// ---- Epic batches (Colab batch flow) ----
-export interface BatchScope {
-  epic: string; kanda: number | null; sarga: number | null; verse_id: string | null
-}
-export interface BatchRequest extends BatchScope {
-  voice_id: string; steps: number; seed?: number; meter_id: string | null
-}
-export interface BatchPreview {
-  total: number; to_generate: number; skipped: number; unavailable: number
-  meters: { meter_id: string; count: number }[]
-  sample: { id: string; ref: string; meter_id: string }[]
-}
-export interface BatchCreated { batch_id: number | string; job_ids: number[]; count: number }
-export type BatchId = number | string
-export interface BatchSummary {
-  id: BatchId; created_at: string; total: number; counts: Record<string, number>; [k: string]: unknown
-}
-export interface BatchJob { id: number; verse_id: string; status: JobStatus; progress: number; error: string | null }
-export interface BatchDetail extends BatchSummary { jobs: BatchJob[] }
-export interface BatchUploadResult { accepted: number; failed: number; ignored: number }
-export interface BatchImportResult extends BatchUploadResult { missing: number }
-
-export interface AlignUploadResult extends BatchUploadResult { batches: (number | string)[]; job_ids: number[] }

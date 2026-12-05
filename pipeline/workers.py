@@ -26,7 +26,7 @@ def make_entry(job, run_id: str, status: str, error: str | None = None, duration
     rec, p = job.record, job.params
     return {
         "verse_id": rec.verse_id, "work": rec.work, "book": rec.book, "chapter": rec.chapter, "seq": rec.seq,
-        "status": status, "error": error, "text_variant": rec.text_variant, "text_fallback": rec.text_fallback,
+        "status": status, "error": error, "text_variant": rec.text_variant, "text_fallback": rec.text_fallback, "text_ocr": rec.text_ocr,
         "duration_s": duration_s, "syllables": syllables, "text_sha256": rec.text_sha256(),
         "params_hash": job.params_hash, "steps": p.get("steps"), "seed": p.get("seed"), "voice": p.get("voice"),
         "meter": p.get("meter"), "mp3_kbps": p.get("mp3_kbps"), "run_id": run_id, "created_at": now_iso(),

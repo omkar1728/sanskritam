@@ -29,7 +29,7 @@ def make_tree(root: Path, verses: dict) -> Path:
 
 
 def fixture_lines(n):
-    return [f"FIXTURE pada one {n}", f"FIXTURE pada two {n}"]
+    return [f"FIXTURE क pada one {n}", f"FIXTURE क pada two {n}"]
 
 
 def run_args(tmp_path, tree, *extra):
@@ -96,7 +96,7 @@ def test_no_text_row(tmp_path):
 
 
 def test_align_failure_then_realign_only(tmp_path, monkeypatch):
-    lines = {1: fixture_lines(1), 2: ["FIXTURE ALIGNFAIL pada", "FIXTURE pada two"]}
+    lines = {1: fixture_lines(1), 2: ["FIXTURE क ALIGNFAIL pada", "FIXTURE क pada two"]}
     tree = make_tree(tmp_path / "tree", lines)
     monkeypatch.setenv("PIPELINE_FAKE_ALIGN_FAIL", "1")
     assert runner.run(run_args(tmp_path, tree)) == 0
@@ -117,7 +117,7 @@ def test_align_failure_then_realign_only(tmp_path, monkeypatch):
 
 
 def test_render_failure_is_a_failed_row_and_run_continues(tmp_path):
-    tree = make_tree(tmp_path / "tree", {1: ["FIXTURE RENDERFAIL pada"], 2: fixture_lines(2)})
+    tree = make_tree(tmp_path / "tree", {1: ["FIXTURE क RENDERFAIL pada"], 2: fixture_lines(2)})
     assert runner.run(run_args(tmp_path, tree)) == 0
     state = load_state(open_store(str(tmp_path / "store")))
     assert state["baala-001-001"]["status"] == "failed" and "render_error" in state["baala-001-001"]["error"]

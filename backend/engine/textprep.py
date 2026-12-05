@@ -1,4 +1,4 @@
-"""Text frontend helpers (verbatim from the validated CPU renderer, POC/render_cpu.py)."""
+"""Text frontend helpers (verbatim from the validated CPU renderer, archive/POC/render_cpu.py)."""
 def n_aksharas(s):
     """Count syllable nuclei (Devanagari/Kannada): independent vowels + consonants not followed by virama."""
     n = 0; L = len(s)

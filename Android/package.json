@@ -3,9 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "build:web": "cd ../frontend && VITE_STANDALONE=1 npx vite build --outDir ../Android/www --emptyOutDir && rm -rf ../Android/www/data && cp -r ../Android/staticdata ../Android/www/data",
+    "build:web": "cd ../frontend && VITE_STANDALONE=1 npx vite build --outDir ../Android/www --emptyOutDir && rm -rf ../Android/www/data",
     "sync": "cap sync android",
-    "apk": "npm run build:web && npm run sync && cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../app-debug.apk"
+    "apk": "npm run build:web && npm run sync && cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../app-debug.apk",
+    "build:web:bundled": "cd ../frontend && VITE_STANDALONE=bundled npx vite build --outDir ../Android/www --emptyOutDir && cp -r ../Android/staticdata ../Android/www/data",
+    "apk:bundled": "npm run build:web:bundled && npm run sync && cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../app-debug-bundled.apk"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",

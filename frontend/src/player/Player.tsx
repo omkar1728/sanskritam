@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Alignment } from '../types'
-import { findSyllableIndex, findWordIndex, flattenWords, formatTime } from './helpers'
+import { findSyllableIndex, findWordIndex, flattenWords, formatTime, shortcutAllowed } from './helpers'
 import './player.css'
 
 const PAD = 0.05
@@ -8,7 +8,13 @@ const PRESETS = [0.5, 0.75, 1, 1.25]
 
 interface Clip { start: number; end: number }
 
-export default function Player({ src, alignment }: { src: string; alignment: Alignment }) {
+export interface AudioEvents {
+  /** The audio element has loaded its metadata, so it can play. */
+  onAudioReady?: () => void
+  onAudioError?: () => void
+}
+
+export default function Player({ src, alignment, onAudioReady, onAudioError }: { src: string; alignment: Alignment } & AudioEvents) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const words = useMemo(() => flattenWords(alignment), [alignment])
   const [wordIdx, setWordIdx] = useState(-1)
@@ -27,6 +33,10 @@ export default function Player({ src, alignment }: { src: string; alignment: Ali
   const wordIdxRef = useRef(-1)
 
   useEffect(() => { loopClipRef.current = loopClip }, [loopClip])
+  useEffect(() => {
+    const a = audioRef.current
+    return () => a?.pause()
+  }, [])
 
   const applyRate = useCallback(() => {
     const a = audioRef.current
@@ -121,8 +131,11 @@ export default function Player({ src, alignment }: { src: string; alignment: Ali
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null
-      if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && (el as HTMLInputElement).type !== 'range' || el.isContentEditable)) return
+      const el = e.target instanceof HTMLElement ? e.target : null
+      if (!shortcutAllowed(e.key, el && {
+        tagName: el.tagName, type: (el as HTMLInputElement).type, isContentEditable: el.isContentEditable,
+        inPlayer: !!el.closest('.player'),
+      })) return
       if (e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key === ' ') { e.preventDefault(); playFull() }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1) }
@@ -143,7 +156,8 @@ export default function Player({ src, alignment }: { src: string; alignment: Ali
     <div className="player">
       <audio ref={audioRef} src={src} preload="auto"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
-        onLoadedMetadata={e => { setDuration(e.currentTarget.duration); applyRate() }}
+        onLoadedMetadata={e => { setDuration(e.currentTarget.duration); applyRate(); onAudioReady?.() }}
+        onError={onAudioError}
         onTimeUpdate={check} />
       <div className="card">
         <div className="verse devanagari">

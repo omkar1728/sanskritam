@@ -14,9 +14,8 @@ blobdata/
 EdgeSanskrit-TTS/
 
 # experiment outputs
-POC/outputs/*
-!POC/outputs/gita_2_47_default.wav
-POC/spikes/*.json
+archive/POC/outputs/*
+archive/POC/spikes/*.json
 *.mel*.npy
 frontend/dist/
 backups/
@@ -26,5 +25,17 @@ sources/*
 
 Android/staticdata/*
 # model POC outputs (large wavs)
-POC/model_poc/outputs/
-POC/model_poc/outputs_*.log
+archive/POC/model_poc/outputs/
+archive/POC/model_poc/outputs_*.log
+
+# test fixtures (tracked)
+!backend/tests/fixtures/*.wav
+
+# pipeline outputs
+pipeline/output/*
+!pipeline/output/.gitkeep
+
+# offline data packs for the Android app (restricted texts and audio)
+Android/packdata*/
+*.slpk
+!Android/tests/fixtures/golden/**/*.slpk

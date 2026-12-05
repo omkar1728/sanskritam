@@ -94,9 +94,9 @@ def test_bad_job_inputs(client):
     assert client.post("/api/jobs", json={"verse_id": "bg-2-47", "meter_id": "anushtubh", "executor": "ssh"}).status_code == 422
 
 
-WAV = os.path.join(os.path.dirname(__file__), "..", "..", "POC", "outputs", "gita_2_47_default.wav")
+WAV = os.path.join(os.path.dirname(__file__), "fixtures", "gita_2_47_default.wav")
 
-@pytest.mark.skipif(not os.path.exists(WAV), reason="needs POC render + MMS_FA weights")
+@pytest.mark.skipif(not os.path.exists(WAV), reason="needs fixture wav + MMS_FA weights")
 def test_alignment_gita_2_47():
     from backend.engine.align import align, validate
     from backend.engine.synth import syllable_counts

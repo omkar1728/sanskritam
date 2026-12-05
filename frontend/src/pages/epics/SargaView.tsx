@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../api'
@@ -12,6 +12,7 @@ import {
 } from './helpers'
 import type { SourceKey, VariantKey } from './helpers'
 import InlineChant from './InlineChant'
+import { nextOpen, textHidden, verseAudio } from './chantView'
 import SourceFilter from './SourceFilter'
 import { Crumbs, Status } from './Shared'
 import { useEpic, useLoad } from './useLoad'
@@ -163,7 +164,16 @@ function Notes({ notes }: { notes: (CriticalNote | string)[] }) {
 
 const fmtDur = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 
-function VerseCard({ v, pref, audio, epic }: { v: EpicVerse; pref: string | null; audio?: AudioRef[]; epic: string }) {
+const olderBadge = (a: AudioRef) => a.legacy ? <span className="ep-badge warn">older audio</span> : null
+
+function VerseCard({ v, pref, audio, epic, open, onToggle }: {
+  v: EpicVerse; pref: string | null; audio?: AudioRef[]; epic: string; open: boolean; onToggle: (verseId: string) => void
+}) {
+  const [ready, setReady] = useState(false)
+  const audioBox = useRef<HTMLDivElement>(null)
+  // opening this player closes another one, which may sit above and move this card out of view
+  useEffect(() => { if (open) audioBox.current?.scrollIntoView({ block: 'nearest' }) }, [open])
+  const first = audio?.[0]
   const key = pickVariant(v, pref)
   const lines = key ? variantLines(v, key) : null
   const southern = variantLines(v, 'southern')
@@ -181,7 +191,7 @@ function VerseCard({ v, pref, audio, epic }: { v: EpicVerse; pref: string | null
         <span className="ep-badge warn">{review}</span>
         {key && <span className="ep-badge">{VARIANTS.find(x => x.key === key)?.label}{key === 'critical' ? ' · derived punctuation' : ''}{key === 'gitapress' ? ' · OCR, unverified' : ''}</span>}
       </div>
-      <div className="ep-text" hidden={!!audio?.length}>
+      <div className="ep-text" hidden={textHidden(open && !!first, ready)}>
         {lines ? <div className={key === 'iast' || key === 'raw' ? 'ep-pre' : 'devanagari'} lang="sa">{lines.join('\n')}</div> : <p className="muted">No text available.</p>}
         {key === 'hv_deva' && <div className="ep-src"><span className="ep-badge warn">machine transliteration</span><span>{variantSource(v, 'hv_deva')}</span></div>}
         {key === 'passage' && v.passage && (
@@ -194,18 +204,23 @@ function VerseCard({ v, pref, audio, epic }: { v: EpicVerse; pref: string | null
         )}
       </div>
       {audio && (
-        <div className="ep-audio">
+        <div className="ep-audio" ref={audioBox}>
           <strong>Audio</strong>
-          {audio.length > 0 ? (
+          {first ? (
             <>
               <div className="ep-src">
-                <span>{audio[0].meter_id} · {audio[0].voice_id} · {audio[0].steps} steps · {fmtDur(audio[0].duration)}</span>
-                <Link to={`/learn/${audio[0].job_id}`}>Open full page</Link>
+                <span>{first.meter_id} · {first.voice_id} · {first.steps} steps · {fmtDur(first.duration)}</span>
+                {olderBadge(first)}
+                <Link to={`/learn/${first.job_id}`}>Open full page</Link>
               </div>
-              <InlineChant verseId={`${epic}-${v.id}`} audio={audio[0]} />
+              <button type="button" className="btn secondary ep-play" aria-expanded={open} onClick={() => onToggle(v.id)}>
+                {open ? 'Close player' : '▶ Open player'}
+              </button>
+              {open && <InlineChant key={first.job_id} verseId={`${epic}-${v.id}`} audio={first} onReady={setReady} />}
               {audio.slice(1).map(a => (
                 <div className="ep-src" key={a.job_id}>
                   <Link to={`/learn/${a.job_id}`}>▶ {a.meter_id} · {a.voice_id} · {a.steps} steps · {fmtDur(a.duration)}</Link>
+                  {olderBadge(a)}
                 </div>
               ))}
             </>
@@ -266,13 +281,14 @@ export default function SargaView() {
   const [pref, setPref] = useState<string | null>(() => loadVariantPref())
   const { data, error, loading } = useLoad(
     () => (k == null || s == null ? Promise.reject(new Error(`Invalid ${lb.book} or ${lb.chapter}`)) : api.epicSarga(id, k, s)), [id, k, s])
-  // chants rendered for this chapter's verses (library verse id = `${epic}-${verse id}`); none when the list can't load
-  const { data: lib } = useLoad(() => api.verses().catch(() => []), [])
-  const chants = useMemo(() => {
-    const m = new Map<string, AudioRef[]>()
-    for (const x of lib ?? []) m.set(x.id, x.audio ?? [])
-    return m
-  }, [lib])
+  // chants of this chapter's verses, keyed by library verse id; while loading or on failure the text stays as is
+  const chants = useLoad(
+    () => (k == null || s == null ? Promise.resolve({}) : api.chants(id, k, s)), [id, k, s])
+  // the one open player, remembered with its chapter so that another chapter starts closed
+  const page = `${id}/${k}/${s}`
+  const [openAt, setOpenAt] = useState<{ page: string; verse: string } | null>(null)
+  const openVerse = openAt?.page === page ? openAt.verse : null
+  const toggleOpen = (verse: string) => setOpenAt(nextOpen(openAt, page, verse))
   const [srcSel, setSrcSel] = useState<SourceKey[]>(() => loadSourceSel())
   const chooseSrc = (x: SourceKey[]) => { setSrcSel(x); saveSourceSel(x) }
   const choose = (key: VariantKey) => { setPref(key); saveVariantPref(key) }
@@ -340,7 +356,9 @@ export default function SargaView() {
           )}
           {showBar && <SourceFilter counts={counts} selected={activeSel} shown={shownVerses.length} total={data.verses.length} onChange={chooseSrc} />}
           {data.verses.length > 0 && shownVerses.length === 0 && <p className="muted" role="status">No verses in this chapter match the selected sources. Use Clear to show all.</p>}
-          {shownVerses.map(v => <VerseCard key={v.id} v={v} pref={pref} epic={id} audio={lib ? (chants.get(`${id}-${v.id}`) ?? []) : undefined} />)}
+          {chants.error && <p className="danger" role="alert">Could not load the audio list: {chants.error}</p>}
+          {shownVerses.map(v => <VerseCard key={v.id} v={v} pref={pref} epic={id} audio={verseAudio(chants.data, id, v.id)}
+            open={openVerse === v.id} onToggle={toggleOpen} />)}
           <Pager d={data} k={k} epic={id} chapter={lb.chapter} />
         </>
       )}

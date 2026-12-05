@@ -73,3 +73,14 @@ export function formatTime(t: number): string {
   const m = Math.floor(t / 60), s = t - m * 60
   return `${m}:${s.toFixed(1).padStart(4, '0')}`
 }
+
+export interface KeyTarget { tagName?: string; type?: string; isContentEditable?: boolean; inPlayer?: boolean }
+/** Whether the player's window shortcuts may take this key: not while typing, and Space stays with a focused
+ *  button, link or summary outside the player (e.g. "Close player"). */
+export function shortcutAllowed(key: string, t: KeyTarget | null): boolean {
+  if (!t) return true
+  if (t.isContentEditable) return false
+  const tag = t.tagName ?? ''
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) && t.type !== 'range') return false
+  return !(key === ' ' && !t.inPlayer && /^(BUTTON|A|SUMMARY)$/.test(tag))
+}

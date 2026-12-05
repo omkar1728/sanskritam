@@ -207,3 +207,19 @@ def test_harivamsha_import(client, tmp_path):
     assert [(k["number"], k["name_sa"], k["verse_count"]) for k in ks] == [
         (0, "प्रारम्भः", 1), (1, "हरिवंशपर्व", 2), (99, "परिशिष्टम् १", 1)]
     assert epics_import.run(root, "harivamsha") == {"sargas": [0, 0, 0], "verses": [0, 0, 0]}
+
+
+def test_not_a_verse_hidden_by_default(client, src):  # FIXTURE data
+    p = src / "baala" / "sarga_001" / "verse_002.json"
+    d = json.loads(p.read_text()); d["flags"] = ["not_a_verse"]; p.write_text(json.dumps(d))
+    epics_import.run(src)
+    s = client.get("/api/epics/ramayana/kandas/1/sargas/1").json()
+    assert [v["seq_in_sarga"] for v in s["verses"]] == [1, 3]
+    s = client.get("/api/epics/ramayana/kandas/1/sargas/1?include_not_a_verse=true").json()
+    assert [v["seq_in_sarga"] for v in s["verses"]] == [1, 2, 3]
+    ls = {x["sarga"]: x["verse_count"] for x in client.get("/api/epics/ramayana/kandas/1/sargas").json()}
+    assert ls[1] == 2 and ls[2] == 2
+    ls = {x["sarga"]: x["verse_count"] for x in client.get("/api/epics/ramayana/kandas/1/sargas?include_not_a_verse=true").json()}
+    assert ls[1] == 3
+    assert client.get("/api/epics/ramayana/kandas").json()[0]["verse_count"] == 5
+    assert db.q1("SELECT count(*) c FROM epic_verses WHERE id='baala-001-002'")["c"] == 1  # still stored

@@ -1,4 +1,4 @@
-"""Library form of the validated CPU renderer (POC/render_cpu.py).
+"""Library form of the validated CPU renderer (archive/POC/render_cpu.py).
 
 Default pipeline only: sandhi -> danda fix -> metathesis -> F5 DiT -> BigVGAN -> gate -> stitch.
 Models are loaded once per process and kept warm; call `unload()` to free RAM.

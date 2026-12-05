@@ -8,13 +8,13 @@ description: Mandatory workflow for implementing any feature or multi-file chang
 Main thread = orchestrator. Keep it light: no large file reads, no code dumps. Only plans and subagent reports enter it. `plan.md` is the source of truth for decisions, data model and phases; read it (or the relevant section) instead of re-deriving.
 
 ## Project constraints (apply to every task)
-- **RAM is 6 GB total; one model job needs ~3.4 GB.** Never run two torch/render/alignment processes at once, and never in parallel subagents. At most ONE agent may run a real render or load MMS_FA at a time; all others use fakes (fake executor, POC wav in `POC/outputs/`).
-- Real renders take minutes. Verifiers use the fake executor and the existing POC wav unless the criterion truly needs a real render.
+- **RAM is 6 GB total; one model job needs ~3.4 GB.** Never run two torch/render/alignment processes at once, and never in parallel subagents. At most ONE agent may run a real render or load MMS_FA at a time; all others use fakes (fake executor, fixture wav in `backend/tests/fixtures/`).
+- Real renders take minutes. Verifiers use the fake executor and the fixture wav unless the criterion truly needs a real render.
 - **Nobody can hear audio.** Any criterion about how it sounds, or whether highlights land on audible words, goes to the user as a "listen and confirm" item. Do not mark it PASS.
 - Never invent verse text or citations. Verses come from the user's `backend/seed/verses.json`; test fixtures must be clearly marked as fixtures.
-- Everything not part of the app (experiments, scratch scripts, spike outputs) goes in `POC/`, not the app tree.
+- Everything not part of the app (experiments, scratch scripts, spike outputs) goes in `archive/POC/`, not the app tree.
 - Python via `uv run`. Weights live in `EdgeSanskrit-TTS/`; do not modify that directory.
-- Not a git repo: no commits or PRs unless the user initialises git and asks.
+- Git repo: commit only when the user asks. Keep `CLAUDE.md` (Current status, Open items, Development log) up to date at the end of every feature.
 
 ## 1. Clarify (before any implementation)
 - Minimal exploration (an Explore subagent, or a targeted grep; not raw reads of big files).

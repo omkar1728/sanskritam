@@ -7,6 +7,11 @@ MAX_BATCH_JOBS = 2000
 WORK = "Valmiki Ramayana"
 ED_CRIT = "Baroda Critical Edition via Smith (bombay.indology.info)"
 ED_VULG = "valmikiramayan.net vulgate"
+ED_VULG_IN = "valmikiramayan.in vulgate"
+ED_OCR_SHARMA = "Sharma vulgate (unverified OCR)"
+ED_OCR_GP = "Gita Press vulgate (unverified OCR)"
+ED_OCR_GP2 = "Gita Press second scan (unverified OCR)"
+_ZW = "\u200b\u200c\u200d\u2060\ufeff"
 
 class BatchError(ValueError): ...
 
@@ -16,6 +21,15 @@ def _lines(v):
     out = [l.strip() for l in v if isinstance(l, str) and l.strip()]
     return out or None
 
+def _ocr_lines(v):
+    """Lines from OCR text: drop leading om and zero-width junk; drop lines left empty."""
+    out = []
+    for l in (_lines(v) or []):
+        l = l.strip(_ZW + " ").lstrip("ॐ").strip(_ZW + " ")
+        l = l.replace("\u200c।", "।").replace("\u200c॥", "॥").rstrip(_ZW)
+        if l.strip(" ।॥"): out.append(l)
+    return out or None
+
 def _j(v):
     return v
 
@@ -23,8 +37,19 @@ def _candidate(r) -> dict | None:
     """Verse row dict (not inserted) from an epic_verses row; None when no text exists. Never invents text."""
     text = _lines(_j(r["pd"])) or _lines(_j(r["cl"]))
     crit = text is not None
+    ed = ED_CRIT
     if not crit:
-        text = _lines(_j(r["vl"]))
+        text, ed = _lines(_j(r["vl"])), ED_VULG
+    if not text:
+        text, ed = _lines(_j(r.get("vi"))), ED_VULG_IN
+    if not text:
+        if r.get("vst") == "ok":  # Sharma OCR is audio-safe only when explicitly trusted
+            text, ed = _ocr_lines(_j(r.get("vs"))), ED_OCR_SHARMA
+    if not text:
+        text, ed = _ocr_lines(_j(r.get("vg"))), ED_OCR_GP
+    if not text:
+        if r.get("vg2t") == "ok":  # second Gita Press scan: only when explicitly trusted
+            text, ed = _ocr_lines(_j(r.get("vg2"))), ED_OCR_GP2
     if not text: return None
     refs = _j(r["refs"]) or {}
     cs = refs.get("critical_smith") or {}
@@ -33,13 +58,23 @@ def _candidate(r) -> dict | None:
     else:
         ref = f"{r['kanda']}.{r['sarga']}.{r['seq']}"
     return {"id": f"ramayana-{r['id']}", "title": f"Ramayana {ref}", "text": text,
-            "source": {"work": WORK, "reference": ref, "url": None, "edition": ED_CRIT if crit else ED_VULG},
+            "source": {"work": WORK, "reference": ref, "url": None, "edition": ed},
             "ref": ref}
+
+def _reason(r) -> str:
+    """Why a verse has no safe text: 'not_a_verse' (parse artifact), 'needs_text_review' when flagged, else 'no_text'."""
+    fl = _j(r.get("fl")) or []
+    if isinstance(fl, dict): fl = [k for k, v in fl.items() if v]
+    if "not_a_verse" in fl: return "not_a_verse"
+    if "needs_text_review" in fl or "sharma_quarantined" in fl or r.get("vst") == "quarantined" or r.get("vg2t") == "quarantined": return "needs_text_review"
+    return "no_text"
 
 def _select(b):
     if b.epic != "ramayana": raise BatchError("only ramayana is supported")
     sql = ("SELECT id,kanda,sarga,seq, data->'refs' refs, data#>'{text,critical_smith,punctuated_derived}' pd,"
-           " data#>'{text,critical_smith,lines}' cl, data#>'{text,vulgate_net,lines}' vl FROM epic_verses WHERE epic=?")
+           " data#>'{text,critical_smith,lines}' cl, data#>'{text,vulgate_net,lines}' vl, data#>'{text,vulgate_in,lines}' vi,"
+           " data#>'{text,vulgate_sharma,lines}' vs, data#>>'{text,vulgate_sharma,trust}' vst, data->'flags' fl, data#>'{text,vulgate_gitapress,lines}' vg,"
+           " data#>'{text,vulgate_gitapress2,lines}' vg2, data#>>'{text,vulgate_gitapress2,trust}' vg2t FROM epic_verses WHERE epic=?")
     args = [b.epic]
     if b.verse_id:
         vid = b.verse_id[len("ramayana-"):] if b.verse_id.startswith("ramayana-") else b.verse_id
@@ -60,19 +95,21 @@ def plan(b) -> dict:
     done = {(r["verse_id"], r["meter_id"]) for r in
             db.q("SELECT verse_id, meter_id FROM jobs WHERE status='done' AND voice_id=? AND steps=? AND verse_id LIKE 'ramayana-%'",
                  (b.voice_id, b.steps))}
-    todo, skipped, unavailable = [], 0, []
+    todo, skipped, unavailable, reasons = [], 0, [], {}
     for r in _select(b):
-        c = _candidate(r)
-        if not c: unavailable.append(f"ramayana-{r['id']}"); continue
+        c = None if _reason(r) == "not_a_verse" else _candidate(r)
+        if not c:
+            unavailable.append(f"ramayana-{r['id']}"); reasons[unavailable[-1]] = _reason(r); continue
         if b.meter_id: mid = b.meter_id
         else:
-            s = suggest(verses.padas(c["text"]), meters)
-            if not s: unavailable.append(c["id"]); continue
+            try: s = suggest(verses.padas(c["text"]), meters)
+            except Exception: s = None
+            if not s: unavailable.append(c["id"]); reasons[c["id"]] = "no_meter"; continue
             mid = s["meter_id"]
         c["meter_id"] = mid
         if (c["id"], mid) in done: skipped += 1
         else: todo.append(c)
-    return {"todo": todo, "skipped": skipped, "unavailable": unavailable}
+    return {"todo": todo, "skipped": skipped, "unavailable": unavailable, "unavailable_reasons": reasons}
 
 def preview(b) -> dict:
     p = plan(b); todo = p["todo"]
@@ -80,6 +117,7 @@ def preview(b) -> dict:
     for c in todo: counts[c["meter_id"]] = counts.get(c["meter_id"], 0) + 1
     return {"total": len(todo) + p["skipped"] + len(p["unavailable"]), "to_generate": len(todo), "skipped": p["skipped"],
             "unavailable": len(p["unavailable"]), "unavailable_ids": p["unavailable"][:20],
+            "unavailable_reasons": {i: p["unavailable_reasons"][i] for i in p["unavailable"][:20]},
             "meters": [{"meter_id": m, "count": n} for m, n in sorted(counts.items(), key=lambda t: -t[1])],
             "sample": [{"id": c["id"], "ref": c["ref"], "meter_id": c["meter_id"]} for c in todo[:20]]}
 

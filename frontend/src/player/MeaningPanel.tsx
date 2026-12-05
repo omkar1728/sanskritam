@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../api'
 import type { Alignment, Meanings } from '../types'
-import Player from './Player'
+import Player, { type AudioEvents } from './Player'
 import { BADGE_LABEL, badgeState, findMeaning, keyOf, wordRefs } from './meanings'
 import './meanings.css'
 
@@ -12,7 +12,9 @@ function Badge({ origin, reviewed }: { origin: 'seed' | 'user' | 'machine'; revi
 }
 
 /** Player plus meaning panel, table and summary. Hooks into the player's DOM (.vline / .w) without modifying it. */
-export function MeaningPlayer({ src, alignment, meanings }: { src: string; alignment: Alignment; meanings?: Meanings }) {
+export function MeaningPlayer({ src, alignment, meanings, ...events }: {
+  src: string; alignment: Alignment; meanings?: Meanings
+} & AudioEvents) {
   const root = useRef<HTMLDivElement>(null)
   const refs = useMemo(() => wordRefs(alignment, []), [alignment])
   const [sel, setSel] = useState<string | null>(null)
@@ -66,7 +68,7 @@ export function MeaningPlayer({ src, alignment, meanings }: { src: string; align
 
   return (
     <div ref={root}>
-      <Player src={src} alignment={alignment} />
+      <Player src={src} alignment={alignment} {...events} />
       <div className="card meaning-panel" aria-label="Meaning" aria-live="polite">
         <h3>Meaning</h3>
         {!selRow ? <p className="muted">Select a word to see its meaning.</p> : (

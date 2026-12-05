@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, bundleUrl, FALLBACK_EXECUTORS } from '../api'
-import EpicBatch from './generate/EpicBatch'
-import './generate/epicBatch.css'
+import { api, FALLBACK_EXECUTORS } from '../api'
 import type { ExecutorInfo, Job, Meter, MeterSuggestion, Verse, Voice } from '../types'
 
 const FINAL = ['done', 'failed', 'cancelled']
@@ -25,8 +23,6 @@ export default function Generate() {
   const [job, setJob] = useState<Job | null>(null)
   const [busy, setBusy] = useState(false)
   const [executors, setExecutors] = useState<ExecutorInfo[]>(FALLBACK_EXECUTORS)
-  const [up, setUp] = useState<{ state: 'idle' | 'busy' | 'ok' | 'err'; text: string }>({ state: 'idle', text: '' })
-  const fileRef = useRef<HTMLInputElement>(null)
   const logRef = useRef<HTMLPreElement>(null)
 
   useEffect(() => {
@@ -86,16 +82,6 @@ export default function Generate() {
 
   const sorted = [...meters].sort((a, b) => Number(!!a.is_prose) - Number(!!b.is_prose))
   const top = sugg[0]
-  const upload = async () => {
-    const f = fileRef.current?.files?.[0]
-    if (!job || !f) { setUp({ state: 'err', text: 'Choose a result zip first.' }); return }
-    setUp({ state: 'busy', text: `Uploading ${f.name} (${(f.size / 1048576).toFixed(1)} MB)…` })
-    try {
-      await api.uploadResult(job.id, f)
-      setUp({ state: 'ok', text: 'Result uploaded. Processing continues.' })
-      setJob(await api.job(job.id))
-    } catch (e) { setUp({ state: 'err', text: (e as Error).message }) }
-  }
   const running = !!job && !final
 
   return (
@@ -103,9 +89,7 @@ export default function Generate() {
       <h1>Generate</h1>
       <div className="gen-tabs" role="group" aria-label="Generate mode">
         <button className="btn secondary" aria-pressed={mode === 'verse'} onClick={() => setMode('verse')}>Library verse</button>
-        <button className="btn secondary" aria-pressed={mode === 'epic'} onClick={() => setMode('epic')}>Epic verses</button>
       </div>
-      {mode === 'epic' && <EpicBatch />}
       {mode === 'verse' && <>
       <p className="muted">A local render takes several minutes. Keep this page open to follow progress.</p>
       {err && <p className="danger" role="alert">{err}</p>}
@@ -165,23 +149,6 @@ export default function Generate() {
           <progress value={job.progress} max={1} style={{ width: '100%' }} />
           <div className="muted">{Math.round(job.progress * 100)}%</div>
           <pre ref={logRef} style={{ fontFamily: 'monospace', fontSize: '.8rem', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 6, padding: '.6rem', height: 200, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{job.log || ''}</pre>
-          {job.status === 'running' && job.executor === 'colab_manual' && (
-            <div className="card" style={{ background: 'var(--bg)' }}>
-              <strong>Manual Colab steps</strong>
-              <ol>
-                <li><a href={bundleUrl(job.id)} download>Download bundle</a></li>
-                <li>Run it in the Colab notebook (see COLAB.md).</li>
-                <li>Upload the resulting zip here.</li>
-              </ol>
-              <input type="file" accept=".zip,application/zip" ref={fileRef} />{' '}
-              <button className="btn" onClick={upload} disabled={up.state === 'busy'}>Upload result zip</button>
-              {up.text && <p className={up.state === 'ok' ? 'success' : up.state === 'err' ? 'danger' : 'muted'}>{up.text}</p>}
-              <p className="muted">The queue is blocked until the result is uploaded or the job is cancelled.</p>
-            </div>
-          )}
-          {job.status === 'running' && job.executor === 'colab_drive' && (
-            <p className="muted">Waiting for the Colab notebook; make sure it is running.</p>
-          )}
           {job.status === 'failed' && <p className="danger">{job.error || 'Job failed.'}</p>}
           {running && <button className="btn secondary" onClick={cancel}>Cancel</button>}
           {job.status === 'done' && <Link to={`/learn/${job.id}`}><button className="btn" type="button">Open in Learn</button></Link>}

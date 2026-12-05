@@ -1,32 +1,39 @@
 # Android (Capacitor) offline app
 
-Standalone, read-only app: the same React UI as `frontend/`, built with `VITE_STANDALONE=1`, so GETs read bundled files from `data/` and write actions show "Not available in the offline app: needs the desktop backend".
+The same React UI as `frontend/`, read-only and offline. **The APK holds only app code.** All data (text, meanings,
+timing, audio) is in pack files in a folder on the phone that you choose in the app's Settings.
+Design: `PLAN_offline_packs.md`. File format: `PACK_FORMAT.md`. **Not yet tested on a phone.**
 
-## Rebuilding from a fresh checkout
-`Android/staticdata/` (~51 MB) is **gitignored**, as are `node_modules/`, `www/`, `local.properties` and `*.apk`. A clone has none of them, so the data must be regenerated from the running backend before the app can be built. It is a snapshot of the API, so it needs everything the API serves:
+## Build the APK
+1. `cd Android && npm install` (first time).
+2. `export ANDROID_HOME=/home/omkar/Android/Sdk` (also `sdk.dir` in `local.properties` and `android/local.properties`), Java 17.
+3. `npm run apk` -> `Android/app-debug.apk`. Do not run it while an audio model is running (6 GB RAM).
 
-1. `docker compose up -d` (Postgres :5433 + MinIO :9000; set `LOCAL_UID`/`LOCAL_GID`).
-2. Restore the library: `uv run python -m backend.scripts.restore_from_sqlite --sqlite backups/sloka_mirror.sqlite` (verses, jobs, alignments). Audio MP3s are **not** in the mirror: restore `blobdata/` (MinIO data) or your bucket from your own backup, otherwise chants have no audio.
-3. Re-import the epics (not in the mirror; also gitignored): `uv run python -m backend.app.epics_import` from `sources/ramayan/unified` (see `sources/ramayan/README.md`). Only the Ramayana Bāla kāṇḍa is exported.
-4. Start the backend: `uv run uvicorn backend.app.main:app --port 8000`.
-5. Export: `uv run python Android/export_data.py --base http://127.0.0.1:8000 --out Android/staticdata`. Note the script's default `--base` is `:8001`, so pass it explicitly. Expect roughly 2369 verses (epic) plus the library verses, jobs with audio/alignment, and ~51 MB total; the script prints counts and size.
+## Export the data folder
+Needs the services (`docker compose up -d`) and the backend, after rendered audio has been imported
+(`backend.app.pipeline_import`, see the root CLAUDE.md).
 
-Keep a copy of `Android/staticdata/`, `blobdata/` and `backups/` somewhere safe if you cannot regenerate them.
+    uv run python Android/export_pack.py --base http://127.0.0.1:8000 --out Android/packdata --kandas 1
 
-## Steps
-1. Export data as above -> `Android/staticdata/`.
-2. `cd Android && npm install` (first time).
-3. `npm run build:web` builds the frontend into `www/` and copies `staticdata` to `www/data`.
-4. `npm run sync` copies `www/` into the Android project.
-5. `export ANDROID_HOME=/home/omkar/Android/Sdk` (also set `sdk.dir` in `Android/local.properties` and `Android/android/local.properties`), Java 17.
-6. `npm run apk` does steps 3-5 plus `gradlew assembleDebug` and copies the result to `Android/app-debug.apk`.
-7. Install: `adb install -r Android/app-debug.apk`.
+Options: `--bitrate 64` (re-encode; compare by ear first), `--rebase` (repack into equal sizes), `--override FILE`,
+`--dry-run`. Running it again on the same `--out` adds only new or changed items in new packs; old packs are unchanged.
+`Android/packdata*/` is gitignored: it contains texts that must not be redistributed. Keep it private.
 
-## Maintenance
-UI source is shared with `frontend/`; after any frontend or data change just re-run `npm run apk`. Nothing is duplicated. `staticdata` is not committed (see above); regenerate it with `export_data.py` (it also reads every job that has audio from the verses list, since `/api/jobs` only returns the latest 100).
+## Put it on the phone
+1. Install: `adb install -r Android/app-debug.apk` (or copy the APK over and open it).
+2. Copy the contents of `Android/packdata/` into a folder such as `Documents/SlokaData` (USB). For an update, copy new
+   pack and index files first and `manifest.json` last.
+3. In the app: Settings -> choose that folder -> "Verify data".
 
-## What is bundled
-Library (verses + jobs with audio/alignment), and the Ramayana Bāla kāṇḍa only (77 sargas, 2369 verses). The Mahābhārata is not included (BORI licence, size). Epic reader: each verse that has a chant embeds the full Learn player (highlighted text, controls, word meanings; `frontend/src/pages/epics/InlineChant.tsx`), loaded lazily when scrolled near. Chants without alignment fall back to the plain audio bar.
+## Phone checks still to do
+Folder choice persists after force-stop, reboot and app update; works in airplane mode; audio plays and word taps seek
+correctly (try the 4-minute record, Bala 8.1); highlights match the audio; scrolling, memory and Devanagari display;
+a missing or truncated pack shows a clear error; an incremental data copy works.
 
-## Phone testing
-`adb devices -l` must list the phone as `device` (USB debugging on; on vivo also allow the debugging prompt). `adb install -r Android/app-debug.apk`.
+## Tests (no phone needed)
+`uv run python -m pytest Android/tests Android/tests_export -q`; `cd frontend && npm test`;
+`cd Android/android && ./gradlew testDebugUnitTest`.
+
+## Old bundled-data build
+Kept until the new app passes on the phone: `npm run apk:bundled` (needs `staticdata/` from `export_data.py --base
+http://127.0.0.1:8000 --out Android/staticdata`). The last built copy is `app-debug-bundled-2026-11-01.apk`.
