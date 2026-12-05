@@ -6,6 +6,8 @@ Generate slow, clear Sanskrit chant audio and learn from it with word- and sylla
 - TTS: Vāgdhenu / IndicF5 DiT + BigVGAN, CPU locally, or GPU through the batch pipeline (`pipeline/`). Alignment: torchaudio MMS_FA.
 - Design and decisions: `plan.md`. Project status and contributor notes: `CLAUDE.md`. Batch renderer: `pipeline/SPEC.md`. Blob storage: `STORAGE.md`. Legacy Colab flow: `archive/`.
 
+**Setting up on another machine: see [SETUP.md](SETUP.md).**
+
 ## Not in git (fetch separately)
 `EdgeSanskrit-TTS/` (about 4.4 GB: upstream code, BigVGAN and the model weights) is gitignored. Place it at the repo root with `vagdhenu/models/{voice_steer_ema_2026-06-17.pt, voice_armA_ema_2026-06-11.pt, voc_bigvgan_EMA_2026-06-11.pth, vocab.txt}`, `vagdhenu/src/` and `BigVGAN/`. Without it the app starts but cannot render.
 

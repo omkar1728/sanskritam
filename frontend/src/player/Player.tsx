@@ -14,7 +14,9 @@ export interface AudioEvents {
   onAudioError?: () => void
 }
 
-export default function Player({ src, alignment, onAudioReady, onAudioError }: { src: string; alignment: Alignment } & AudioEvents) {
+export default function Player({ src, alignment, autoPlay, onAudioReady, onAudioError }: {
+  src: string; alignment: Alignment; autoPlay?: boolean
+} & AudioEvents) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const words = useMemo(() => flattenWords(alignment), [alignment])
   const [wordIdx, setWordIdx] = useState(-1)
@@ -35,8 +37,10 @@ export default function Player({ src, alignment, onAudioReady, onAudioError }: {
   useEffect(() => { loopClipRef.current = loopClip }, [loopClip])
   useEffect(() => {
     const a = audioRef.current
+    // a refused play() leaves the Play button for the user
+    if (autoPlay) void a?.play()?.catch(() => {})
     return () => a?.pause()
-  }, [])
+  }, [autoPlay])
 
   const applyRate = useCallback(() => {
     const a = audioRef.current

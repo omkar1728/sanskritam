@@ -25,7 +25,7 @@
 .ep-src { font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .3rem .5rem; margin-top: .2rem; }
 .ep-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .ep-table th, .ep-table td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-.ep-table-wrap { overflow-x: auto; }
+.ep-table-wrap { overflow-x: auto; max-width: 100%; }
 .ep-pre { white-space: pre-wrap; margin: 0; }
 @media (max-width: 600px) { .ep-ref { font-size: .8rem; } main { padding: 1rem; } }
 .ep-notice { border: 1px solid var(--accent); border-radius: 8px; padding: .4rem .7rem; color: var(--accent); font-size: .85rem; margin: .6rem 0; }
@@ -41,3 +41,23 @@
 .ep-audio audio { width: 100%; max-width: 480px; display: block; }
 .ep-audio a { display: inline-block; padding: .35rem 0; }
 .ep-play { display: block; margin: .3rem 0 .6rem; }
+.ep-actions { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; margin-top: .4rem; }
+.ep-actions a { padding: .35rem 0; }
+.ep-verse { scroll-margin-top: 7rem; overflow-wrap: anywhere; }
+.ep-verse.ep-target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.ep-meanings h4 { margin: .8rem 0 0; font-size: .95rem; color: var(--accent); }
+.ep-meanings h5 { margin: .6rem 0 0; font-size: .85rem; color: var(--muted); }
+.ep-meanings .ep-item { margin: .3rem 0 .6rem; }
+.ep-reader { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.ep-reader-bar { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; justify-content: space-between; padding: .5rem .8rem; border-bottom: 1px solid var(--border); }
+.ep-reader-bar.top { justify-content: flex-start; }
+.ep-reader-bar.bottom { border-bottom: 0; border-top: 1px solid var(--border); }
+.ep-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; }
+.ep-slide { flex: 0 0 100%; width: 100%; min-width: 0; overflow-y: auto; overflow-x: hidden; scroll-snap-align: start; scroll-snap-stop: always; padding: .8rem; }
+.ep-slide > * { max-width: 960px; margin-left: auto; margin-right: auto; }
+.ep-slide .ep-verse { content-visibility: visible; }
+.ep-end { text-align: center; }
+/* dragging a slider or a wide table must not change slides */
+.ep-reader input[type=range] { touch-action: none; }
+.ep-reader .ep-table-wrap, .ep-reader .mtable-wrap { overscroll-behavior-x: contain; }
+.ep-end a.btn { display: inline-block; text-decoration: none; }

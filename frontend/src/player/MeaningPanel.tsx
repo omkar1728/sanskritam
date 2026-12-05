@@ -12,8 +12,8 @@ function Badge({ origin, reviewed }: { origin: 'seed' | 'user' | 'machine'; revi
 }
 
 /** Player plus meaning panel, table and summary. Hooks into the player's DOM (.vline / .w) without modifying it. */
-export function MeaningPlayer({ src, alignment, meanings, ...events }: {
-  src: string; alignment: Alignment; meanings?: Meanings
+export function MeaningPlayer({ src, alignment, meanings, autoPlay, ...events }: {
+  src: string; alignment: Alignment; meanings?: Meanings; autoPlay?: boolean
 } & AudioEvents) {
   const root = useRef<HTMLDivElement>(null)
   const refs = useMemo(() => wordRefs(alignment, []), [alignment])
@@ -68,7 +68,7 @@ export function MeaningPlayer({ src, alignment, meanings, ...events }: {
 
   return (
     <div ref={root}>
-      <Player src={src} alignment={alignment} {...events} />
+      <Player src={src} alignment={alignment} autoPlay={autoPlay} {...events} />
       <div className="card meaning-panel" aria-label="Meaning" aria-live="polite">
         <h3>Meaning</h3>
         {!selRow ? <p className="muted">Select a word to see its meaning.</p> : (
@@ -87,6 +87,7 @@ export function MeaningPlayer({ src, alignment, meanings, ...events }: {
         <h3>Word by word</h3>
         {!hasWords ? <p className="muted">No meanings added yet</p> : (
           <>
+            <div className="mtable-wrap" style={{ overflowX: 'auto' }}>
             <table className="mtable">
               <thead><tr><th>Word</th><th>Meaning</th><th>Grammar</th></tr></thead>
               <tbody>
@@ -102,6 +103,7 @@ export function MeaningPlayer({ src, alignment, meanings, ...events }: {
                 })}
               </tbody>
             </table>
+            </div>
             {(() => {
               const draft = rows.find(x => x.m && badgeState(x.m.origin, x.m.reviewed) === 'draft')
               const any = rows.find(x => x.m)!.m!

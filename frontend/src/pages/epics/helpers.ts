@@ -1,11 +1,13 @@
 import type { EpicLayer, EpicMeaningItem, EpicSummary, EpicVerse } from '../../types'
 
-export type VariantKey = 'critical' | 'vulgate_net' | 'vulgate_in' | 'gitapress' | 'southern' | 'passage' | 'hv_deva' | 'iast' | 'raw'
+export type VariantKey = 'critical' | 'vulgate_net' | 'vulgate_in' | 'sharma' | 'gitapress' | 'gitapress2' | 'southern' | 'passage' | 'hv_deva' | 'iast' | 'raw'
 export const VARIANTS: { key: VariantKey; label: string }[] = [
   { key: 'critical', label: 'Critical' },
   { key: 'vulgate_net', label: 'Vulgate (net)' },
   { key: 'vulgate_in', label: 'Vulgate (valmikiramayan.in)' },
+  { key: 'sharma', label: 'Sharma OCR' },
   { key: 'gitapress', label: 'Gita Press OCR' },
+  { key: 'gitapress2', label: 'Gita Press OCR (second scan)' },
   { key: 'southern', label: 'Southern (SARIT)' },
   { key: 'passage', label: 'Supplement / star passage' },
   { key: 'hv_deva', label: 'Devanagari (machine transliteration)' },
@@ -13,7 +15,8 @@ export const VARIANTS: { key: VariantKey; label: string }[] = [
   { key: 'raw', label: 'Raw source text' },
 ]
 const FIELD = {
-  critical: 'critical_smith', vulgate_net: 'vulgate_net', vulgate_in: 'vulgate_in', gitapress: 'vulgate_gitapress', southern: 'southern_sarit',
+  critical: 'critical_smith', vulgate_net: 'vulgate_net', vulgate_in: 'vulgate_in', sharma: 'vulgate_sharma', gitapress: 'vulgate_gitapress',
+  gitapress2: 'vulgate_gitapress2', southern: 'southern_sarit',
 } as const
 
 const strs = (a: unknown): string[] | null => {
@@ -38,14 +41,18 @@ export function variantSource(v: EpicVerse, key: VariantKey): string | null {
   if (key === 'iast') return 'GRETIL IAST'
   if (key === 'raw') return 'GRETIL raw source line(s)'
   if (key === 'passage') return v.passage?.passage_id ? `Critical Edition supplement ${v.passage.passage_id}` : null
-  return v.text?.[FIELD[key]]?.source ?? null
+  const source = v.text?.[FIELD[key]]?.source ?? null
+  return untrusted(v, key) ? `${source ?? 'unknown'} (not trusted: ${trustOf(v, key)})` : source
 }
+const trustOf = (v: EpicVerse, key: VariantKey): string | null =>
+  key === 'sharma' ? v.text?.vulgate_sharma?.trust ?? null : key === 'gitapress2' ? v.text?.vulgate_gitapress2?.trust ?? null : null
+const untrusted = (v: EpicVerse, key: VariantKey) => { const t = trustOf(v, key); return !!t && t !== 'ok' }
 export const availableVariants = (v: EpicVerse): VariantKey[] => VARIANTS.map(x => x.key).filter(k => variantLines(v, k))
-/** Preferred variant if present, else the first available in VARIANTS order, else null. */
+/** Preferred variant if present, else the first available in VARIANTS order (untrusted OCR only as a last resort), else null. */
 export function pickVariant(v: EpicVerse, pref: string | null | undefined): VariantKey | null {
   const av = availableVariants(v)
   if (pref && (av as string[]).includes(pref)) return pref as VariantKey
-  return av[0] ?? null
+  return av.find(k => !untrusted(v, k)) ?? av[0] ?? null
 }
 export const isVariantKey = (s: unknown): s is VariantKey => VARIANTS.some(x => x.key === s)
 
@@ -136,29 +143,37 @@ export function saveVariantPref(k: string): void {
   try { localStorage.setItem(KEY, k) } catch { /* storage unavailable */ }
 }
 
-// ---- Source filter (Mahabharata / Harivamsha chapter page) ----
-export type SourceKey = 'critical' | 'southern' | 'itihasa' | 'enjoy' | 'supplement'
-export const SOURCE_FILTERS: { key: SourceKey; label: string }[] = [
+// ---- Source filter (chapter page, all epics) ----
+export type SourceKey = 'critical' | 'vulgate_net' | 'vulgate_in' | 'sharma' | 'gitapress' | 'gitapress2'
+  | 'southern' | 'itihasa' | 'enjoy' | 'supplement'
+type SourceOption = { key: SourceKey; label: string }
+/** Filter keys that are also text variants. */
+const TEXT_SOURCES = ['critical', 'vulgate_net', 'vulgate_in', 'sharma', 'gitapress', 'gitapress2', 'southern'] as const
+const RAMAYANA_SOURCES: SourceOption[] = TEXT_SOURCES.filter(k => k !== 'southern')
+  .map(key => ({ key, label: VARIANTS.find(x => x.key === key)!.label }))
+const OTHER_SOURCES: SourceOption[] = [
   { key: 'critical', label: 'Critical Edition (Smith)' },
   { key: 'southern', label: 'Southern text (SARIT)' },
   { key: 'itihasa', label: 'English: Itihasa (Dutt)' },
   { key: 'enjoy', label: 'English: enjoylearningsanskrit' },
   { key: 'supplement', label: 'Supplement passages' },
 ]
+export const sourceOptions = (epic: string): SourceOption[] => (epic === 'ramayana' ? RAMAYANA_SOURCES : OTHER_SOURCES)
+
 const hasEnglish = (v: EpicVerse, needle: string) =>
   !!v.meanings?.english_translation?.some(m => `${m?.source ?? ''}`.toLowerCase().includes(needle))
 /** Which filterable sources a verse has. Tolerates missing fields. */
 export function verseSources(v: EpicVerse): SourceKey[] {
-  const out: SourceKey[] = []
-  if (v.text?.critical_smith?.lines?.length) out.push('critical')
-  if (v.text?.southern_sarit?.lines?.length) out.push('southern')
+  const out: SourceKey[] = TEXT_SOURCES.filter(k => v.text?.[FIELD[k]]?.lines?.length)
   if (hasEnglish(v, 'itihasa')) out.push('itihasa')
   if (hasEnglish(v, 'enjoylearningsanskrit')) out.push('enjoy')
   if (v.supplements?.length || v.kind === 'supplement') out.push('supplement')
   return out
 }
 export function sourceCounts(vs: EpicVerse[]): Record<SourceKey, number> {
-  const c: Record<SourceKey, number> = { critical: 0, southern: 0, itihasa: 0, enjoy: 0, supplement: 0 }
+  const c: Record<SourceKey, number> = {
+    critical: 0, vulgate_net: 0, vulgate_in: 0, sharma: 0, gitapress: 0, gitapress2: 0, southern: 0, itihasa: 0, enjoy: 0, supplement: 0,
+  }
   for (const v of vs) for (const k of verseSources(v)) c[k]++
   return c
 }
@@ -167,13 +182,23 @@ export function filterBySources(vs: EpicVerse[], sel: SourceKey[]): EpicVerse[] 
   if (!sel.length) return vs
   return vs.filter(v => verseSources(v).some(k => sel.includes(k)))
 }
+/** Variant of the first selected text source (in source order) that the verse has, else null. */
+export function variantForSources(v: EpicVerse, sel: SourceKey[]): VariantKey | null {
+  const have = verseSources(v)
+  return TEXT_SOURCES.find(k => sel.includes(k) && have.includes(k)) ?? null
+}
+/** Selected keys that are options of this epic and occur in this chapter, so a stale tick cannot hide everything. */
+export function activeSources(epic: string, sel: SourceKey[], counts: Record<SourceKey, number>): SourceKey[] {
+  const keys = sourceOptions(epic).map(o => o.key)
+  return sel.filter(k => keys.includes(k) && counts[k] > 0)
+}
 const SKEY = 'epics.reader.sources'
-export function loadSourceSel(): SourceKey[] {
+export function loadSourceSel(epic: string): SourceKey[] {
   try {
-    const a = JSON.parse(localStorage.getItem(SKEY) ?? '[]')
-    return Array.isArray(a) ? SOURCE_FILTERS.map(s => s.key).filter(k => a.includes(k)) : []
+    const a = JSON.parse(localStorage.getItem(`${SKEY}.${epic}`) ?? '[]')
+    return Array.isArray(a) ? sourceOptions(epic).map(s => s.key).filter(k => a.includes(k)) : []
   } catch { return [] }
 }
-export function saveSourceSel(s: SourceKey[]): void {
-  try { localStorage.setItem(SKEY, JSON.stringify(s)) } catch { /* storage unavailable */ }
+export function saveSourceSel(epic: string, sel: SourceKey[]): void {
+  try { localStorage.setItem(`${SKEY}.${epic}`, JSON.stringify(sel)) } catch { /* storage unavailable */ }
 }

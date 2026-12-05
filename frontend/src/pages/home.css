@@ -1,0 +1,20 @@
+/* Home bookmarks */
+.home-list { list-style: none; margin: 0 0 1rem; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.home-list li { display: flex; align-items: center; gap: .6rem; border-bottom: 1px solid var(--border); padding-right: .8rem; }
+.home-list li:last-child { border-bottom: 0; }
+.home-list a { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: .6rem .8rem; text-decoration: none; color: var(--text); }
+.home-list a:hover { background: var(--surface2); }
+.home-list a .devanagari { font-size: 1.15rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Sarga list rows with a bookmark */
+.ep-list a.ep-row.bookmarked { box-shadow: inset 4px 0 0 var(--accent); background: var(--surface2); }
+.home-star { color: var(--accent); font-size: .8rem; font-weight: 600; margin-left: .5rem; white-space: nowrap; }
+
+/* Collapsible source filter */
+.ep-filter > summary { cursor: pointer; font-size: .9rem; color: var(--muted); }
+.ep-filter[open] > summary { margin-bottom: .5rem; }
+@media (max-width: 600px) {
+  .ep-filter > summary { min-height: 44px; line-height: 44px; }
+  .ep-filter[open] > summary { margin-bottom: 0; }
+  .ep-filter fieldset label { flex: 1 0 100%; min-height: 40px; margin: 0; }
+}

@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { EpicVerse } from '../../types'
 import {
   availableVariants, chapterNo, chapterTitle, countLabel, epicLabels, isUnverified, kandaPath, layerBadge, looseText, parseNum,
   pickVariant, refLabel, sargaPath, unitLabel, variantLines, variantSource, verseKindBadge,
   loadSourceSel, saveSourceSel, sourceCounts, filterBySources, verseSources,
+  activeSources, sourceOptions, variantForSources,
 } from './helpers'
 
 // FIXTURE data only: placeholder strings, not real verse text.
@@ -121,7 +122,9 @@ describe('source filter', () => {
   })
   it('counts and filters with OR semantics', () => {
     const vs = [full, south, bare]
-    expect(sourceCounts(vs)).toEqual({ critical: 1, southern: 2, itihasa: 1, enjoy: 1, supplement: 1 })
+    expect(sourceCounts(vs)).toEqual({
+      critical: 1, vulgate_net: 0, vulgate_in: 0, sharma: 0, gitapress: 0, gitapress2: 0, southern: 2, itihasa: 1, enjoy: 1, supplement: 1,
+    })
     expect(filterBySources(vs, [])).toHaveLength(3)
     expect(filterBySources(vs, ['southern']).map(v => v.id)).toEqual(['F1', 'F2'])
     expect(filterBySources(vs, ['critical', 'itihasa']).map(v => v.id)).toEqual(['F1'])
@@ -129,8 +132,45 @@ describe('source filter', () => {
   it('survives unavailable storage', () => {
     const orig = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('no') } })
-    expect(loadSourceSel()).toEqual([])
-    expect(() => saveSourceSel(['critical'])).not.toThrow()
+    expect(loadSourceSel('ramayana')).toEqual([])
+    expect(() => saveSourceSel('ramayana', ['critical'])).not.toThrow()
     if (orig) Object.defineProperty(globalThis, 'localStorage', orig); else delete (globalThis as Record<string, unknown>).localStorage
+  })
+})
+
+describe('ramayana sources', () => {
+  const ocr: EpicVerse = {
+    id: 'R1', text: {
+      vulgate_sharma: { lines: ['FIXTURE s'], trust: 'quarantined' }, vulgate_gitapress: { lines: ['FIXTURE g'] },
+      vulgate_gitapress2: { lines: ['FIXTURE g2'], trust: 'ok' },
+    },
+  }
+  it('orders variants and options', () => {
+    expect(availableVariants(ocr)).toEqual(['sharma', 'gitapress', 'gitapress2'])
+    expect(sourceOptions('ramayana').map(o => o.key)).toEqual(['critical', 'vulgate_net', 'vulgate_in', 'sharma', 'gitapress', 'gitapress2'])
+    expect(sourceOptions('mahabharata').map(o => o.key)).toEqual(['critical', 'southern', 'itihasa', 'enjoy', 'supplement'])
+  })
+  it('does not default to untrusted OCR when there is another text', () => {
+    expect(pickVariant(ocr, null)).toBe('gitapress')
+    expect(pickVariant(ocr, 'sharma')).toBe('sharma')
+    expect(pickVariant({ id: 'q', text: { vulgate_sharma: { lines: ['FIXTURE'], trust: 'quarantined' } } }, null)).toBe('sharma')
+    expect(variantSource(ocr, 'sharma')).toContain('quarantined')
+  })
+  it('filters, picks the shown variant and drops inactive ticks', () => {
+    expect(filterBySources([ocr, vo], ['gitapress2'])).toEqual([ocr])
+    expect(filterBySources([ocr, vo], ['vulgate_in', 'sharma'])).toEqual([ocr, vo])
+    expect(variantForSources(ocr, ['gitapress2', 'sharma'])).toBe('sharma')
+    expect(variantForSources(ocr, ['critical'])).toBeNull()
+    expect(variantForSources(ocr, [])).toBeNull()
+    expect(activeSources('ramayana', ['critical', 'sharma', 'southern'], sourceCounts([ocr]))).toEqual(['sharma'])
+  })
+  it('persists the selection per epic', () => {
+    const m = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v) } })
+    saveSourceSel('ramayana', ['sharma'])
+    saveSourceSel('mahabharata', ['southern'])
+    expect(loadSourceSel('ramayana')).toEqual(['sharma'])
+    expect(loadSourceSel('mahabharata')).toEqual(['southern'])
+    vi.unstubAllGlobals()
   })
 })

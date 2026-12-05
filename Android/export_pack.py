@@ -47,7 +47,8 @@ NOTICES = [
 ]
 DURATION_TOLERANCE_S = 0.020
 # reader's variant order (frontend/src/pages/epics/helpers.ts, VARIANTS and FIELD)
-READER_FIELDS = ("critical_smith", "vulgate_net", "vulgate_in", "vulgate_gitapress", "southern_sarit")
+READER_FIELDS = ("critical_smith", "vulgate_net", "vulgate_in", "vulgate_sharma", "vulgate_gitapress",
+                 "vulgate_gitapress2", "southern_sarit")
 SOURCES = ("pipeline", "legacy", "override", "text_only", "dropped_differs", "missing_audio")
 
 
@@ -132,7 +133,10 @@ def letters(lines):
 def reader_lines(verse):
     """The text the epic reader shows by default for a sarga verse, or []."""
     text = verse.get("text") or {}
-    for field in READER_FIELDS:
+    # like pickVariant: untrusted OCR only when there is no other text
+    untrusted = [f for f in READER_FIELDS
+                 if isinstance(text.get(f), dict) and text[f].get("trust") not in (None, "", "ok")]
+    for field in [f for f in READER_FIELDS if f not in untrusted] + untrusted:
         sub = text.get(field)
         if not isinstance(sub, dict):
             continue

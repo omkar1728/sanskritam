@@ -87,11 +87,15 @@ export interface SargaMeta {
 export interface EpicTextVariant { source?: string | null; lines?: string[] | null; locators?: string[] | null; refs?: string[] | null }
 export interface CriticalText extends EpicTextVariant { punctuated_derived?: string | null; smith_ids?: string[] | null; kinds?: string[] | null }
 export interface GitapressText extends EpicTextVariant { ocr_flags?: unknown[] | null }
+/** OCR tiers with a trust gate: 'ok', 'quarantined', ... */
+export interface OcrText extends EpicTextVariant { trust?: string | null }
 export interface EpicVerseText {
   critical_smith?: CriticalText | null
   vulgate_net?: EpicTextVariant | null
   vulgate_in?: EpicTextVariant | null
   vulgate_gitapress?: GitapressText | null
+  vulgate_sharma?: OcrText | null
+  vulgate_gitapress2?: OcrText | null
   southern_sarit?: EpicTextVariant | null
   // Harivamsha (GRETIL IAST + machine-transliterated Devanagari)
   raw_source?: string[] | string | null
